@@ -162,10 +162,31 @@ export function chooseVersion({ last, current, entries, bump, version }) {
 }
 
 /** The result line of the checks: the release notes never claim what was not run. */
-export function checksLine(rig) {
+export function checksLine(rig, ci = false) {
+  if (ci) {
+    return rig
+      ? 'Checks: npm run verify and npm run e2e passed on CI; npm ci and the rig suite passed.'
+      : 'Checks: npm run verify and npm run e2e passed on CI; rig suite: not run.';
+  }
   return rig
     ? 'Checks: npm ci, npm run verify, npm run e2e and the rig suite passed.'
     : 'Checks: npm ci, npm run verify and npm run e2e passed; rig suite: not run.';
+}
+
+/**
+ * The CI run of a commit, from `gh run list --json databaseId,status,conclusion,event` output:
+ * the newest run of a push, or undefined when there is none (or the output is not a list).
+ */
+export function ciRunOf(output) {
+  let runs;
+  try {
+    runs = JSON.parse(output);
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(runs)) return undefined;
+  const run = runs.find((candidate) => candidate?.event === 'push');
+  return run ? { id: run.databaseId, status: run.status, conclusion: run.conclusion } : undefined;
 }
 
 /** The CHANGELOG section of a release: its heading, the entries grouped Added, Changed, Fixed with their task, the checks. */

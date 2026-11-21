@@ -39,7 +39,8 @@ interface Lib {
     major: boolean;
   };
   changelogSection(input: { version: string; date: string; entries: Entry[]; checks: string }): string;
-  checksLine(rig: boolean): string;
+  checksLine(rig: boolean, ci?: boolean): string;
+  ciRunOf(output: string): { id: number; status: string; conclusion: string } | undefined;
   insertSection(changelog: string, section: string): string;
   sectionOf(changelog: string, version: string): string | undefined;
   withVersion(text: string, version: string): string;
@@ -173,6 +174,21 @@ describe('the release script: pure parts', () => {
       const old = JSON.parse(text) as { version: string };
       expect(lib.withVersion(written, old.version)).toBe(text);
     }
+  });
+
+  it("reads a commit's CI run from gh run list, the newest push; says in the checks line what CI ran", () => {
+    const runs = [
+      { databaseId: 3, status: 'completed', conclusion: 'success', event: 'pull_request' },
+      { databaseId: 2, status: 'in_progress', conclusion: '', event: 'push' },
+      { databaseId: 1, status: 'completed', conclusion: 'failure', event: 'push' },
+    ];
+    expect(lib.ciRunOf(JSON.stringify(runs))).toEqual({ id: 2, status: 'in_progress', conclusion: '' });
+    expect(lib.ciRunOf('[]')).toBeUndefined();
+    expect(lib.ciRunOf('')).toBeUndefined();
+    expect(lib.ciRunOf('{"message":"x"}')).toBeUndefined();
+    expect(lib.checksLine(true, true)).toBe('Checks: npm run verify and npm run e2e passed on CI; npm ci and the rig suite passed.');
+    expect(lib.checksLine(false, true)).toBe('Checks: npm run verify and npm run e2e passed on CI; rig suite: not run.');
+    expect(lib.checksLine(true)).toBe('Checks: npm ci, npm run verify, npm run e2e and the rig suite passed.');
   });
 
   it('runs the rig in its groups, a spec not named in the last', () => {
@@ -414,6 +430,70 @@ describe('the release script: the flow, with git, gh and npm replaced', () => {
     const calls: string[] = [];
     await script.release(['--local', '--dry-run', '--no-rig'], root, io(calls, []));
     expect(calls.filter((call) => call.startsWith('gh') || call.includes('fetch'))).toEqual([]);
+  });
+
+  it('a pushed HEAD that passed CI skips verify and the mocked e2e; a running or failed CI stops; the rig runs before the e2e', async () => {
+    root = mkdtempSync(join(tmpdir(), 'release-flow-'));
+    writeProduct(root, OK);
+    mkdirSync(join(root, 'e2e-rig'));
+    writeFileSync(join(root, 'e2e-rig', 'beans.spec.ts'), '');
+    const run = (calls: string[], ci: string, ahead = '0') => {
+      const base = fake(calls);
+      const answer: Run = (cmd, args, options) => {
+        const line = [cmd, ...args].join(' ');
+        if (line === 'git rev-parse HEAD') return { status: 0, stdout: `${'c'.repeat(40)}\n`, stderr: '' };
+        if (line === 'git rev-list --count origin/main..HEAD') return { status: 0, stdout: `${ahead}\n`, stderr: '' };
+        if (line.startsWith('gh run list')) {
+          calls.push(line);
+          return { status: 0, stdout: ci, stderr: '' };
+        }
+        return base(cmd, args, options);
+      };
+      return answer;
+    };
+    const runs = (status: string, conclusion: string) => JSON.stringify([{ databaseId: 7, status, conclusion, event: 'push' }]);
+    const rigUp = () => Promise.resolve(true);
+    const npm = (calls: string[]) => calls.filter((call) => call.startsWith('npm') || call.startsWith('npx'));
+    const rig = 'npx playwright test --config playwright.rig.config.ts e2e-rig/beans.spec.ts';
+
+    // Green: npm ci and the rig only; the CHANGELOG says CI ran the rest.
+    const green: string[] = [];
+    const lines: string[] = [];
+    expect(
+      await script.release(['--dry-run'], root, {
+        ...io(green, []),
+        run: run(green, runs('completed', 'success')),
+        rigUp,
+        log: (line: string) => lines.push(line),
+      }),
+    ).toBe('0.7.0');
+    expect(green).toContain(`gh run list --commit ${'c'.repeat(40)} --workflow ci.yml --json databaseId,status,conclusion,event`);
+    expect(npm(green)).toEqual(['npm ci --no-audit --no-fund', rig]);
+    expect(lines.join('\n')).toContain('passed on CI; npm ci and the rig suite passed.');
+
+    // Running or failed: stops before anything, with the run to look at.
+    await expect(
+      script.release(['--dry-run'], root, { ...io([], []), run: run([], runs('in_progress', '')), rigUp }),
+    ).rejects.toMatchObject({
+      message: 'CI is still running on HEAD (run 7)',
+      fix: expect.stringMatching(/^gh run watch 7/) as unknown,
+    });
+    await expect(
+      script.release(['--dry-run'], root, { ...io([], []), run: run([], runs('completed', 'failure')), rigUp }),
+    ).rejects.toMatchObject({ message: 'CI failure on HEAD (run 7)', fix: expect.stringMatching(/--local-checks/) as unknown });
+
+    // --local-checks, HEAD not pushed, or no run: every check here, the rig before the e2e.
+    for (const [argv, ahead, ci] of [
+      [['--dry-run', '--local-checks'], '0', runs('completed', 'failure')],
+      [['--dry-run'], '1', runs('completed', 'success')],
+      [['--dry-run'], '0', '[]'],
+    ] as const) {
+      const calls: string[] = [];
+      expect(await script.release([...argv], root, { ...io(calls, []), run: run(calls, ci, ahead), rigUp })).toBe('0.7.0');
+      expect(npm(calls)).toEqual(['npm ci --no-audit --no-fund', 'npm run verify', rig, 'npm run e2e']);
+      if (ahead === '1' || (argv as readonly string[]).includes('--local-checks'))
+        expect(calls.some((call) => call.startsWith('gh run'))).toBe(false);
+    }
   });
 
   it('a commit without a Changelog trailer stops and is named; Breaking asks first', async () => {

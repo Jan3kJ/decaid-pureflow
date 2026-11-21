@@ -224,13 +224,19 @@ that list, and `scripts/zip.mjs` that the ocr ZIP holds ONNX Runtime's `.wasm`.
 way a release is made. In order, it stops at the first gate that fails:
 
 1. the tree is clean, the branch is `main`, a tag `vX.Y.Z` exists; without `--local` also not
-   behind `origin/main` and `gh` logged in;
+   behind `origin/main` and `gh` logged in. Then CI: when HEAD is pushed and its CI run (the
+   newest push run of `ci.yml` on that commit) passed, `npm run verify` and `npm run e2e` are
+   not run again in step 5, and the CHANGELOG's checks line says they passed on CI; a run that
+   failed or is still going stops here with its id. HEAD not pushed, no run, `--local` or
+   `--local-checks`: every check runs here;
 2. the rig answers on port 8080, unless `--no-rig` is given;
 3. every commit since the last tag has a `Changelog:` trailer with a known kind, or an entry in
    `.release-notes.json`, and at least one is not `internal`;
 4. the version, from the trailers (major with `Breaking: yes`, minor with an `added` or `changed`
    entry, else patch), or from `--bump` or `--version`, behind a typed yes;
-5. `npm run verify`, `npm run e2e` and the rig suite in its groups;
+5. `npm ci`, `npm run verify`, the rig suite in its groups (on one worker:
+   `playwright.rig.config.ts`) and `npm run e2e`, the rig before the mocked e2e since it is
+   the check most likely to fail; verify and the e2e only without a passed CI run (step 1);
 6. the files: both versions, the `CHANGELOG.md` section, the two ZIPs and
    `release/SHA256SUMS.txt` with a line for each;
 7. the local commit and the tag;

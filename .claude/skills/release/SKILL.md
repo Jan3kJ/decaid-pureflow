@@ -7,17 +7,20 @@ description: Prepares and walks the user through a pureflow release with `npm ru
 
 `npm run release` (`scripts/release.mjs`, described in `docs/architecture.md` > "The release
 script") is the only way a release is made. It is careful and complete: it checks the tree, reads
-the commits' `Changelog:` trailers, picks the version, runs every check (npm ci, verify, the mocked
-e2e, the rig suite in four groups), writes versions, CHANGELOG and ZIPs, commits and tags, and
-publishes behind a second yes. Your job is to make sure it will not stop halfway, to show the user
-what it will release, and to run it where the user can answer it.
+the commits' `Changelog:` trailers, picks the version, runs every check (npm ci, verify, the rig
+suite in four groups, then the mocked e2e), writes versions, CHANGELOG and ZIPs, commits and tags,
+and publishes behind a second yes. When HEAD is pushed and CI passed on it, verify and the mocked
+e2e are not run again (CI ran them on that commit); that halves the release. Your job is to make
+sure it will not stop halfway, to show the user what it will release, and to run it where the user
+can answer it.
 
 Two facts shape everything below:
 - **The yeses are typed** on the terminal (`there is no --yes`). A command run through your Bash
   tool has a closed stdin, which the script reads as "no". So the release itself runs in the
   user's Terminal panel (or their own terminal), not in your Bash tool.
-- **It takes 30 minutes or more** (e2e about 11 min, rig about 15 min, verify, build). That is
-  far past the 10-minute limit of one foreground tool call, another reason it runs in a terminal.
+- **It takes 20 to 40 minutes**: the rig about 20 min on its one worker, and without a passed CI
+  run on HEAD also verify and the e2e (about 11 min). That is far past the 10-minute limit of one
+  foreground tool call, another reason it runs in a terminal.
 
 ## 1. Dependencies first
 
@@ -87,9 +90,13 @@ without running a check. Read the section as a user of the skin would:
 release needs a clean tree): subject "Release notes for <version>", trailer `Changelog: internal`.
 Show the user the proposed entries before committing them.
 
-**CI**: `gh run list --branch main --limit 3`. If the newest run for what is pushed failed, find
-out why first (the `ci-debug` skill): the release runs the same e2e locally and would stop there
-too, half an hour in. Unpushed commits have no CI yet; the release's own checks cover them.
+**CI**: `gh run list --branch main --limit 3`. The release trusts a passed CI run on HEAD and
+skips verify and the mocked e2e; a failed or running one stops it at once. So:
+- **Unpushed commits** (the dependency update, `.release-notes.json`): with the user's go, push
+  them (`git push origin main`) and wait for CI (`gh run watch <id>`, about 13 min) before
+  starting the release; otherwise every check runs locally. Say which, and the time each takes.
+- **The run on HEAD failed**: find out why first (the `ci-debug` skill), fix, push, wait.
+- **The user wants every check here anyway**: `--local-checks`.
 
 **The rig**: `curl -s http://localhost:8080/api/v1/machine/state` (or `PUREFLOW_RIG_URL`).
 If no Decaid answers, the release stops at once. Ask the user to start the rig (the simulated
@@ -116,6 +123,7 @@ The usual forms:
 | Everything but writing, to see that the checks pass | `npm run release -- --dry-run` |
 | Continue at the publish step after a stop or a "no" there | `npm run release -- --resume` |
 | No rig | add `--no-rig` |
+| Verify and the mocked e2e here, though CI passed on HEAD | add `--local-checks` |
 
 If a Terminal-panel tool is available (`run_in_terminal`), start the command there and link the
 tab; otherwise give the user the command in a `bash` block to run in their own terminal, from the
@@ -132,6 +140,8 @@ asking. Do not start other commands in this repository meanwhile: the e2e and ri
 Every stop prints what is wrong and the one line that fixes it. Before the files are written
 (steps 1-5) nothing has changed: fix the cause and start again. Typical ones:
 
+- **CI on HEAD failed or is still running** (`CI failure on HEAD (run N)`): the line names the
+  run; `gh run view N --log-failed` and the `ci-debug` skill, or wait with `gh run watch N`.
 - **A check failed** (`'npm run e2e' failed; nothing has been written`): read which test, run that
   spec alone (`npx playwright test e2e/<spec>`). Flake or real failure: see the `ci-debug` skill.
   A rig spec failing: run its group again alone first; the rig is slower and noisier.

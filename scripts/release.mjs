@@ -4,12 +4,15 @@
 // ZIPs, pureflow.zip and pureflow-ocr.zip, and release/SHA256SUMS.txt with a line for each), the
 // local commit and tag, and the publish step behind a second yes.
 //
-//   npm run release -- [--dry-run] [--local] [--resume] [--no-rig] [--publish]
+//   npm run release -- [--dry-run] [--local] [--resume] [--no-rig] [--local-checks] [--publish]
 //                      [--bump major|minor|patch] [--version X.Y.Z]
 //
 // --dry-run runs the checks and prints the files it would write; --local stops after the tag and
 // never calls GitHub (no fetch, no gh: a hand-over uses it); --resume continues at the publish step
-// when the tag exists. Every git, gh and npm call goes through `run`, which the tests replace.
+// when the tag exists. When HEAD is pushed and its CI run passed, npm run verify and npm run e2e
+// are not run again here (CI ran both on that commit); --local-checks runs them anyway. The rig
+// runs before the mocked e2e: it is the check most likely to fail.
+// Every git, gh and npm call goes through `run`, which the tests replace.
 // PUREFLOW_RIG_URL names the gateway the rig is looked for at (default http://localhost:8080).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -24,6 +27,7 @@ import {
   changelogSection,
   checksLine,
   chooseVersion,
+  ciRunOf,
   classify,
   insertSection,
   latestAssetUrl,
@@ -82,7 +86,7 @@ const today = () => {
 };
 
 export function parseArgs(argv) {
-  const options = { dryRun: false, local: false, resume: false, rig: true, publish: false };
+  const options = { dryRun: false, local: false, resume: false, rig: true, localChecks: false, publish: false };
   for (let i = 0; i < argv.length; i += 1) {
     const [flag, inline] = argv[i].split('=', 2);
     const value = () => inline ?? argv[++i];
@@ -90,6 +94,7 @@ export function parseArgs(argv) {
     else if (flag === '--local') options.local = true;
     else if (flag === '--resume') options.resume = true;
     else if (flag === '--no-rig') options.rig = false;
+    else if (flag === '--local-checks') options.localChecks = true;
     else if (flag === '--publish') options.publish = true;
     else if (flag === '--bump') options.bump = value();
     else if (flag === '--version') options.version = value();
@@ -97,7 +102,7 @@ export function parseArgs(argv) {
     else
       throw new Stop(
         `unknown option ${argv[i]}`,
-        'npm run release -- [--dry-run] [--local] [--resume] [--no-rig] [--publish] [--bump major|minor|patch] [--version X.Y.Z]',
+        'npm run release -- [--dry-run] [--local] [--resume] [--no-rig] [--local-checks] [--publish] [--bump major|minor|patch] [--version X.Y.Z]',
       );
   }
   if (options.bump !== undefined && !['major', 'minor', 'patch'].includes(options.bump)) {
@@ -163,6 +168,39 @@ export async function release(argv, root, io = {}) {
   const pkg = JSON.parse(read('package.json'));
   if (options.resume) return publish(pkg.version);
 
+  // CI: when it passed on this very commit, verify and the mocked e2e are not run again here.
+  const ci = github && !options.localChecks ? ciPassed() : false;
+
+  /** Whether CI passed on HEAD; stops when its run failed or is still going. */
+  function ciPassed() {
+    const head = git('rev-parse', 'HEAD');
+    const pushed =
+      sh('git', 'rev-parse', '--verify', '-q', 'origin/main').status === 0 &&
+      Number(git('rev-list', '--count', 'origin/main..HEAD')) === 0;
+    if (!pushed) {
+      log('   HEAD is not pushed: every check runs here');
+      return false;
+    }
+    const listed = sh('gh', 'run', 'list', '--commit', head, '--workflow', 'ci.yml', '--json', 'databaseId,status,conclusion,event');
+    const found = listed.status === 0 ? ciRunOf(listed.stdout) : undefined;
+    if (found === undefined) {
+      log('   no CI run for HEAD: every check runs here');
+      return false;
+    }
+    const here = 'or npm run release -- --local-checks to run every check here';
+    if (found.status !== 'completed') {
+      throw new Stop(`CI is still running on HEAD (run ${found.id})`, `gh run watch ${found.id}, then npm run release again; ${here}`);
+    }
+    if (found.conclusion !== 'success') {
+      throw new Stop(
+        `CI ${found.conclusion} on HEAD (run ${found.id})`,
+        `gh run view ${found.id} --log-failed, fix and push, then npm run release again; ${here}`,
+      );
+    }
+    log(`   CI passed on HEAD (run ${found.id}): npm run verify and npm run e2e are not run again here`);
+    return true;
+  }
+
   if (options.rig && !(await (io.rigUp ?? rigUp)())) {
     throw new Stop(
       'no Decaid answers on its port: the rig suite cannot run',
@@ -210,7 +248,7 @@ export async function release(argv, root, io = {}) {
   if (sh('git', 'rev-parse', '--verify', '-q', `refs/tags/${tag}`).status === 0) {
     throw new Stop(`the tag ${tag} exists already`, 'npm run release -- --resume');
   }
-  const section = (rig) => changelogSection({ version, date, entries: shown, checks: checksLine(rig) });
+  const section = (rig) => changelogSection({ version, date, entries: shown, checks: checksLine(rig, ci) });
   log(`\n3. The version: ${version} (${choice.reason})\n\n${section(options.rig)}`);
   if (!options.dryRun) {
     const breaking = entries.filter((entry) => entry.breaking).map((entry) => entry.hash.slice(0, 7));
@@ -227,17 +265,16 @@ export async function release(argv, root, io = {}) {
     }
   }
 
-  // 4. Every check, stopping at the first failure; nothing is written before they pass.
+  // 4. Every check, stopping at the first failure; nothing is written before they pass. The rig
+  // comes before the mocked e2e, the check most likely to fail first; what CI passed is not repeated.
   log('\n4. The checks');
-  const checks = [
-    ['npm', 'ci', '--no-audit', '--no-fund'],
-    ['npm', 'run', 'verify'],
-    ['npm', 'run', 'e2e'],
-  ];
+  const checks = [['npm', 'ci', '--no-audit', '--no-fund']];
+  if (!ci) checks.push(['npm', 'run', 'verify']);
   if (options.rig) {
     const specs = existsSync(join(root, 'e2e-rig')) ? readdirSync(join(root, 'e2e-rig')) : [];
     for (const group of rigGroups(specs)) checks.push(['npx', 'playwright', 'test', '--config', 'playwright.rig.config.ts', ...group]);
   }
+  if (!ci) checks.push(['npm', 'run', 'e2e']);
   for (const [cmd, ...args] of checks) {
     if (!step(cmd, ...args))
       throw new Stop(`'${cmd} ${args.join(' ')}' failed; nothing has been written`, 'fix what it reports, then npm run release again');
