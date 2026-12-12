@@ -67,7 +67,8 @@ the browser tests.
 | Release | `npm run release` | the checks, the changelog from the commits, the version, the two ZIPs, the tag, then the GitHub release after a yes; `--dry-run` and `--local` change less |
 
 `npm run e2e:rig` runs the tests that need a running Decaid with its simulated machine and
-scale ([the rig](docs/architecture.md#the-rig)). How the skin is built, its modules and its checks
+scale ([the rig](docs/architecture.md#the-rig)); `npm run rig:update` brings the rig to a Decaid
+release. How the skin is built, its modules and its checks
 are in [docs/architecture.md](docs/architecture.md).
 
 How to send a change, and the commit messages the release notes are made from, are in

@@ -313,9 +313,18 @@ landscape, dark, with touch.
 
 ### The rig
 
-The rig is Decaid's prebuilt release (0.8.8) with its device simulation; it needs no source
-build. Start it with `--bypass-onboarding` on its first start. Switch the simulation on once
-(it is stored), then scan:
+The rig is Decaid's prebuilt Windows release with its device simulation, in a folder beside the
+repository (`../decaid-rig`); it needs no source build. `npm run rig:update -- [version]`
+(`scripts/update-rig.mjs`; no version: the latest release) brings it to a release of Decaid: it
+takes the Windows ZIP and the checksum file from the release's asset list on GitHub, checks the
+ZIP's SHA-256 and stops on a mismatch, unpacks it into `decaid-<version>/` beside the old version
+(which stays, for going back), stops only the Decaid that runs from the rig folder, starts the new
+one with `--bypass-onboarding`, waits up to 60 s for `/api/v1/info` to report the version (and
+says so when a setup flow holds it), switches the simulation on when it is off, scans and prints
+the machine's state. `--dir` names another rig folder, `--dry-run` only prints what it would do.
+Decaid's own data in `%APPDATA%/net.tadel/Decaid` is left alone; a newer Decaid may migrate it,
+so going back to an older one may not work. By hand: start `Decaid.exe` with
+`--bypass-onboarding` on its first start, switch the simulation on once (it is stored), then scan:
 
 ```sh
 curl -X POST -H "Content-Type: application/json" -d '{"simulatedDevices":["machine","scale"]}' http://localhost:8080/api/v1/settings

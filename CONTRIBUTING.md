@@ -34,7 +34,8 @@ a change to the screens. When CI's browser tests fail, `gh run view <run id> --l
 each failed test's error; the run's artifacts `e2e-results-1` to `-3` (one for each shard) have its trace (`npx playwright
 show-trace trace.zip`) and picture.
 `npm run e2e:rig` runs the tests that need a running Decaid with its simulated machine and scale
-([the rig](docs/architecture.md#the-rig)); they stay local. `npm run format` writes Prettier's formatting.
+([the rig](docs/architecture.md#the-rig)); they stay local. `npm run rig:update` brings the rig to
+the latest Decaid release, `npm run rig:update -- 0.9.4` to that one. `npm run format` writes Prettier's formatting.
 
 The design target is a tablet in landscape, 1280 x 800 CSS pixels at device scale factor 2, dark,
 every layout relative to the viewport. Blue is flow, green pressure, red temperature, yellow
