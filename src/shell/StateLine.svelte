@@ -147,6 +147,12 @@
     white-space: normal;
   }
 
+  /* The sign is as large as the tank's, spanning both rows of the sentence as a first column. */
+  .rows .warning {
+    font-size: var(--text-value);
+    line-height: 1;
+  }
+
   .sentence {
     max-width: 12ch;
     color: var(--warn);

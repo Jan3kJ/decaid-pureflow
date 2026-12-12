@@ -185,3 +185,30 @@ for (const screen of ['home', 'steam', 'hot-water'] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+test('the scale warning sign is as large as the tank warning sign and the cell keeps its box', async ({ page }) => {
+  const gateway = await mockGateway(page);
+  gateway.decaidSettings.preferredScaleId = null;
+  await open(page, 'home');
+  const root = page.getByTestId('screen-home');
+  await expect(reading(page, 'home', 'scale')).toBeVisible();
+  const connected = await layout(page, 'home');
+
+  gateway.connectScale(false);
+  gateway.setWater(0.5);
+  await open(page, 'home');
+  await expect(root.getByTestId('scale-hint')).toHaveText('no scale, tap to retry', { timeout: 15_000 });
+  const tank = root.getByTestId('state-tank');
+  await expect(tank).toHaveClass(/warning/);
+  const size = (id: string) =>
+    root.getByTestId(id).evaluate((node) => {
+      const computed = getComputedStyle(node);
+      return { size: computed.fontSize, weight: computed.fontWeight };
+    });
+  const sign = await size('state-scale');
+  expect(sign).toEqual(await size('state-tank'));
+  expect(parseFloat(sign.size)).toBeGreaterThan(0.85 * 16 + 2);
+  expectSame(await layout(page, 'home'), connected, 'both warnings');
+  await page.screenshot({ path: 'e2e/.results/header-both-warnings.png', clip: { x: 0, y: 0, width: 1280, height: 120 } });
+  expect(errors).toEqual([]);
+});
