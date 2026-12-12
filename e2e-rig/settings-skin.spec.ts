@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import type { DecaidSettings, MachineSnapshot, WebUiServerStatus, WebUiSkin } from '../src/api';
 import type { RigWorkflow } from './gateway';

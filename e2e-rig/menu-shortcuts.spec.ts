@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import type { DecaidSettings, DisplayState, MachineSnapshot, ShotSettings } from '../src/api';
 import type { RigWorkflow } from './gateway';
 import { IDLE } from './idle';

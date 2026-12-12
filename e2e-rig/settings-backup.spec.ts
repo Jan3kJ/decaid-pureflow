@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { MachineSnapshot } from '../src/api';
 import type { Settings } from '../src/settings';
 import type { Backup } from '../src/settings-backup';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { IDLE } from './idle';
 
 // The backup of the settings in Decaid's KV store against the rig: a

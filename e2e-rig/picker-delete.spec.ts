@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import type { MachineSnapshot, Profile, ProfileRecord } from '../src/api';
 import { swipe } from '../e2e/touch';
 

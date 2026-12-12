@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import type { DisplayState, MachineSnapshot, ShotRecordSummary } from '../src/api';
 import { IDLE } from './idle';
 

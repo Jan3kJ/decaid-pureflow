@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import plugin12 from '../src/aflow/fixtures/plugin-1.2.json' with { type: 'json' };
 import type { MachineSnapshot, Profile, ProfileRecord } from '../src/api';
 import { importReport, planImport } from '../src/editor/import';

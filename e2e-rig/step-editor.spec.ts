@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import type { Profile, MachineSnapshot, ProfileRecord } from '../src/api';
 import type { RigWorkflow } from './gateway';
 import { cyclePump, insertStepAfter, moveStep, removeStepAt, setValue, stepValue } from '../src/steps/model';

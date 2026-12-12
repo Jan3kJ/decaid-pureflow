@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import type { MachineSnapshot, PaginatedShots, ShotRecord, ProfileRecord } from '../src/api';
 import { isWrite, type RigWorkflow } from './gateway';
 import { IDLE } from './idle';

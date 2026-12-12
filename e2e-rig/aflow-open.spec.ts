@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import type { MachineSnapshot, ProfileRecord } from '../src/api';
 import { readSteps } from '../src/aflow';
 import { isWrite, type RigWorkflow } from './gateway';

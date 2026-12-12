@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import type { MachineSnapshot } from '../src/api';
 import type { RigWorkflow } from './gateway';
 import { back } from '../e2e/touch';

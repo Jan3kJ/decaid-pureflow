@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import type { MachineSnapshot, PaginatedShots } from '../src/api';
 import { smooth, type Smoothed } from '../src/shell/smooth';
 import { IDLE } from './idle';

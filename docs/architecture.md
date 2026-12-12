@@ -336,6 +336,13 @@ On later starts Decaid connects the simulated machine and scale by itself.
 to end. Two limits: simulated steam does not end by itself, and the simulated scale's weight
 cannot be set.
 
+The rig specs take `test` and `expect` from `e2e-rig/test.ts`, not from Playwright directly.
+Decaid (since 0.9.4) refuses management requests (installing, switching and configuring skins and
+plugins, `POST /api/v1/settings`) from a browser origin that is not its own: on the tablet the
+skin runs from the port Decaid serves it on and passes, but in the specs it runs from the dev
+server's port. So `test.ts` sends the page's gateway requests on with the API's own origin and
+gives the answer the page's origin back; nothing else of the request or the answer changes.
+
 ## Constraints
 
 - Tests run without a machine. What needs a real DE1 is checked by hand on the machine and never

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import type { MachineSnapshot, DecaidSettings, MachineSettings, AdvancedSettings } from '../src/api';
 import { waterLevels, type RigWorkflow } from './gateway';
 import { IDLE } from './idle';

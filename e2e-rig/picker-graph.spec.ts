@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { isWrite } from './gateway';
 import type { MachineSnapshot, ProfileRecord } from '../src/api';
 import { pickerEntries, previewLastStepSeconds } from '../src/shell/profiles';

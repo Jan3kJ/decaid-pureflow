@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import type { MachineSnapshot } from '../src/api';
 
 // The hot water and flush ring on every screen against the rig:

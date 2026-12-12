@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import type { BeanBatch, CatalogueBean, MachineSnapshot } from '../src/api';
 
 // A bean's photo against the rig: a bean added on the beans

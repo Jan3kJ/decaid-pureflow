@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { isWrite } from './gateway';
 import type { DisplayState, MachineSnapshot, DecaidSettings, DeviceInfo, PaginatedShots } from '../src/api';
 import { IDLE } from './idle';
