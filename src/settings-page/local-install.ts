@@ -41,6 +41,8 @@ export interface TuningValue {
   id: string;
   label: string;
   hint: string;
+  /** The skin's own look: what everyone has until a value is changed. */
+  default: number;
 }
 
 export type Tuning = Record<TuningValue['key'], number>;
@@ -48,7 +50,6 @@ export type Tuning = Record<TuningValue['key'], number>;
 export const TUNING_MIN = 0;
 export const TUNING_MAX = 2;
 export const TUNING_STEP = 0.05;
-export const TUNING_DEFAULT = 1;
 
 export const TUNING_VALUES: TuningValue[] = [
   {
@@ -57,6 +58,7 @@ export const TUNING_VALUES: TuningValue[] = [
     id: 'glow-range',
     label: 'graph glow range',
     hint: 'how far the glow of a graph curve reaches, on home, steam and in the editor.',
+    default: 0,
   },
   {
     key: 'glowBrightness',
@@ -64,6 +66,7 @@ export const TUNING_VALUES: TuningValue[] = [
     id: 'glow-brightness',
     label: 'glow brightness',
     hint: 'how strong every glow of the skin is; 0.00 shows none.',
+    default: 1.8,
   },
   {
     key: 'curveThick',
@@ -71,6 +74,7 @@ export const TUNING_VALUES: TuningValue[] = [
     id: 'curve-thick',
     label: 'graph line thickness',
     hint: 'the thickness of a graph curve, on top of Display > chart line width.',
+    default: 1.2,
   },
   {
     key: 'waterLineThick',
@@ -78,6 +82,7 @@ export const TUNING_VALUES: TuningValue[] = [
     id: 'water-line-thick',
     label: 'hot water line thickness',
     hint: 'the thickness of the lines of the hot water page.',
+    default: 1.1,
   },
   {
     key: 'waterLineGlow',
@@ -85,6 +90,7 @@ export const TUNING_VALUES: TuningValue[] = [
     id: 'water-line-glow',
     label: 'hot water line glow range',
     hint: 'how far the glow of a lit line on the hot water page reaches; 0.00 shows none.',
+    default: 0.8,
   },
   {
     key: 'waterSpotGlow',
@@ -92,14 +98,15 @@ export const TUNING_VALUES: TuningValue[] = [
     id: 'water-spot-glow',
     label: 'hot water spot glow range',
     hint: 'the size of the glow around the number of a lit line on the hot water page; 0.00 shows none.',
+    default: 0.6,
   },
 ];
 
-export const TUNING_DEFAULTS = Object.fromEntries(TUNING_VALUES.map((value) => [value.key, TUNING_DEFAULT])) as Tuning;
+export const TUNING_DEFAULTS = Object.fromEntries(TUNING_VALUES.map((value) => [value.key, value.default])) as Tuning;
 
-/** A tuning value in 0.05 steps from 0 to 2; the default for anything else (not a number, below 0, above 2). */
-export function clampTuning(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < TUNING_MIN || value > TUNING_MAX) return TUNING_DEFAULT;
+/** A tuning value in 0.05 steps from 0 to 2; the value's own default for anything else (not a number, below 0, above 2). */
+export function clampTuning(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < TUNING_MIN || value > TUNING_MAX) return fallback;
   return Math.round(value * 20) / 20;
 }
 
@@ -112,21 +119,21 @@ export function loadTuning(store: Pick<Storage, 'getItem'> = localStorage): Tuni
     stored = null;
   }
   const record = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {};
-  return Object.fromEntries(TUNING_VALUES.map((value) => [value.key, clampTuning(record[value.key])])) as Tuning;
+  return Object.fromEntries(TUNING_VALUES.map((value) => [value.key, clampTuning(record[value.key], value.default)])) as Tuning;
 }
 
 export function saveTuning(tuning: Tuning, store: Pick<Storage, 'setItem' | 'removeItem'> = localStorage): void {
   try {
-    if (TUNING_VALUES.every((value) => tuning[value.key] === TUNING_DEFAULT)) store.removeItem(TUNING_KEY);
+    if (TUNING_VALUES.every((value) => tuning[value.key] === value.default)) store.removeItem(TUNING_KEY);
     else store.setItem(TUNING_KEY, JSON.stringify(tuning));
   } catch {
     // no storage: the values are the defaults again next time
   }
 }
 
-/** The custom properties the root gets: the tuning with developer options on, 1 for all with them off. */
+/** The custom properties the root gets: the tuning with developer options on, the defaults with them off. */
 export function tuningProperties(tuning: Tuning, developer: boolean): [string, string][] {
-  return TUNING_VALUES.map((value) => [value.property, `${developer ? tuning[value.key] : TUNING_DEFAULT}`]);
+  return TUNING_VALUES.map((value) => [value.property, `${developer ? tuning[value.key] : value.default}`]);
 }
 
 /** Puts the stored tuning on the root, or the defaults while developer options are off. */

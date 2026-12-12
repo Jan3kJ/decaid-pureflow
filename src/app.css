@@ -12,13 +12,13 @@
   --grid: rgb(255 255 255 / 3.5%);
   /* The share of its old width every graph curve and its glow is stroked at (with Skin > Display line width). */
   --curve-thin: 0.7;
-  /* The developer tuning (Skin > Developer, src/settings-page/local-install.ts): 1 is the look as designed. */
-  --glow-brightness: 1;
-  --glow-range: 1;
-  --curve-thick: 1;
-  --water-line-thick: 1;
-  --water-line-glow: 1;
-  --water-spot-glow: 1;
+  /* The developer tuning (Skin > Developer, src/settings-page/local-install.ts): the defaults are the look as designed. */
+  --glow-brightness: 1.8;
+  --glow-range: 0;
+  --curve-thick: 1.2;
+  --water-line-thick: 1.1;
+  --water-line-glow: 0.8;
+  --water-spot-glow: 0.6;
   /*
    * Glass: a faint white gradient, a thin edge and a brighter top edge, as the prototype
    * (docs/design/dark-glass-hot-water.html). A panel is a surface, a light on it is a glow.

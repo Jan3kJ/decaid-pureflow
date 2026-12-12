@@ -46,7 +46,6 @@
   import SettingsRow from './SettingsRow.svelte';
   import LocalInstall from './LocalInstall.svelte';
   import {
-    TUNING_DEFAULT,
     TUNING_DEFAULTS,
     TUNING_STEP,
     TUNING_VALUES,
@@ -85,7 +84,7 @@
   let tuning: Tuning = $state(loadTuning());
 
   function tune(value: TuningValue, to: number) {
-    tuning[value.key] = clampTuning(to);
+    tuning[value.key] = clampTuning(to, value.default);
     saveTuning(tuning);
     applyTuning(developer, tuning);
   }
@@ -423,7 +422,7 @@
         <button
           class="retry"
           data-testid="tuning-reset"
-          disabled={TUNING_VALUES.every((value) => tuning[value.key] === TUNING_DEFAULT)}
+          disabled={TUNING_VALUES.every((value) => tuning[value.key] === value.default)}
           onclick={resetTuning}
         >
           reset

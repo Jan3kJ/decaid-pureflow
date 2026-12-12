@@ -118,7 +118,7 @@ export const TUNING_ROWS: RowWords[] = TUNING_VALUES;
 export const TUNING_RESET_ROW: RowWords = {
   id: 'tuning-reset',
   label: 'reset tuning',
-  hint: 'sets every value above back to 1.00, the look as designed. Only on this tablet.',
+  hint: 'sets every value above back to the look the skin comes with. Only on this tablet.',
 };
 
 /** The rows of each part of the category Skin; a part without any is a view, found by its subcategory's name. */

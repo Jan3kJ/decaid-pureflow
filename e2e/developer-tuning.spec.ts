@@ -23,6 +23,11 @@ test.afterEach(() => {
 });
 
 const ALL = ['glow-range', 'glow-brightness', 'curve-thick', 'water-line-thick', 'water-line-glow', 'water-spot-glow'];
+/** The skin's own look: the default of each value, in the order of ALL (src/settings-page/local-install.ts). */
+const DEFAULT_TEXT = ['0.00', '1.80', '1.20', '1.10', '0.80', '0.60'];
+const DEFAULT_ROOT = ['0', '1.8', '1.2', '1.1', '0.8', '0.6'];
+/** Every value at 1, the old look: the arithmetic of the tests below is easiest from it. */
+const ONE = { glowRange: 1, glowBrightness: 1, curveThick: 1, waterLineThick: 1, waterLineGlow: 1, waterSpotGlow: 1 };
 const PROPERTIES = [
   '--glow-range',
   '--glow-brightness',
@@ -79,14 +84,14 @@ const reaches = (shadow: string) =>
 test('six rows step in 0.05, keep 0.35, reset, and are the defaults again with developer options off', async ({ page }) => {
   await mockGateway(page);
   await openDeveloper(page);
-  for (const id of ALL) await expect(page.getByTestId(`tuning-${id}-value`)).toHaveText('1.00');
+  for (const [i, id] of ALL.entries()) await expect(page.getByTestId(`tuning-${id}-value`)).toHaveText(DEFAULT_TEXT[i]);
   await expect(page.getByTestId('tuning-reset')).toBeDisabled();
 
-  for (let i = 0; i < 13; i++) await page.getByTestId('tuning-glow-range-less').click();
+  for (let i = 0; i < 7; i++) await page.getByTestId('tuning-glow-range-more').click();
   await expect(page.getByTestId('tuning-glow-range-value')).toHaveText('0.35');
   await page.getByTestId('tuning-water-spot-glow-more').click();
   await page.getByTestId('tuning-curve-thick-less').click();
-  expect(await root(page)).toEqual(['0.35', '1', '0.95', '1', '1', '1.05']);
+  expect(await root(page)).toEqual(['0.35', '1.8', '1.15', '1.1', '0.8', '0.65']);
 
   // the page opens where it was left
   await page.reload();
@@ -97,14 +102,14 @@ test('six rows step in 0.05, keep 0.35, reset, and are the defaults again with d
   // not on the root, and kept, with the switch off
   await page.getByTestId('settings-sub-skin-backup').click();
   await page.getByTestId('setting-developer').click();
-  expect(await root(page)).toEqual(['1', '1', '1', '1', '1', '1']);
+  expect(await root(page)).toEqual(DEFAULT_ROOT);
   await page.getByTestId('setting-developer').click();
-  expect(await root(page)).toEqual(['0.35', '1', '0.95', '1', '1', '1.05']);
+  expect(await root(page)).toEqual(['0.35', '1.8', '1.15', '1.1', '0.8', '0.65']);
 
   await page.getByTestId('settings-sub-skin-developer').click();
   await page.getByTestId('tuning-reset').click();
-  for (const id of ALL) await expect(page.getByTestId(`tuning-${id}-value`)).toHaveText('1.00');
-  expect(await root(page)).toEqual(['1', '1', '1', '1', '1', '1']);
+  for (const [i, id] of ALL.entries()) await expect(page.getByTestId(`tuning-${id}-value`)).toHaveText(DEFAULT_TEXT[i]);
+  expect(await root(page)).toEqual(DEFAULT_ROOT);
   expect(await page.evaluate(() => localStorage.getItem('pureflow.tuning'))).toBeNull();
 });
 
@@ -112,11 +117,12 @@ test('a stored value out of range is the default, one off a step is rounded; off
   await mockGateway(page);
   await tuned(page, { glowRange: 3, glowBrightness: -1, curveThick: 0.37, waterLineThick: 0 });
   await page.goto('/');
-  expect(await root(page)).toEqual(['1', '1', '0.35', '0', '1', '1']);
+  expect(await root(page)).toEqual(['0', '1.8', '0.35', '0', '0.8', '0.6']);
 });
 
 test('the home graph, the glows of home and a press follow glow range, brightness and thickness', async ({ page }) => {
   const gateway = await mockGateway(page);
+  await tuned(page, ONE);
   await page.goto('/');
   await gateway.replay(page, 0, 1);
   const plain = {
@@ -129,7 +135,7 @@ test('the home graph, the glows of home and a press follow glow range, brightnes
   // a shown number has no glow for the settings to act on
   expect(await textShadow()).toBe('none');
 
-  await tuned(page, { glowRange: 2, glowBrightness: 0, curveThick: 0.5 });
+  await tuned(page, { ...ONE, glowRange: 2, glowBrightness: 0, curveThick: 0.5 });
   await page.reload();
   await gateway.replay(page, 0, 1);
   const line = await strokes(page, '[data-testid=shot-line-pressure]');
@@ -149,7 +155,7 @@ test('the home graph, the glows of home and a press follow glow range, brightnes
   expect(alphas(pressed).every((alpha) => alpha === 0)).toBe(true);
 
   // brightness 2 doubles the glow strokes' opacity and the text glow's alpha
-  await tuned(page, { glowBrightness: 2 });
+  await tuned(page, { ...ONE, glowBrightness: 2 });
   await page.reload();
   await gateway.replay(page, 0, 1);
   expect((await strokes(page, '.glow.inner')).opacity).toBeCloseTo(plain.inner.opacity * 2, 3);
@@ -158,6 +164,7 @@ test('the home graph, the glows of home and a press follow glow range, brightnes
 
 test("hot water's line thickness, line glow and spot glow follow their own values", async ({ page }) => {
   await mockGateway(page);
+  await tuned(page, ONE);
   await page.goto('/');
   await toPage(page, 'hot-water');
   const slider = page.getByTestId('hot-water-slider-time');
@@ -190,7 +197,7 @@ test("hot water's line thickness, line glow and spot glow follow their own value
   expect(reaches(plain.text)).toEqual([12.8, 38.4]);
 
   // thickness 2: the lines twice as thick, the glows as they were
-  await tuned(page, { waterLineThick: 2 });
+  await tuned(page, { ...ONE, waterLineThick: 2 });
   await page.reload();
   const thick = await light();
   expect(thick.fill).toBe(6);
@@ -199,7 +206,7 @@ test("hot water's line thickness, line glow and spot glow follow their own value
   expect(thick.haloWidth).toBeCloseTo(plain.haloWidth, 1);
 
   // line glow 0 with spot glow 2: no line shadow reach, a larger halo and number shadow
-  await tuned(page, { waterLineGlow: 0, waterSpotGlow: 2 });
+  await tuned(page, { ...ONE, waterLineGlow: 0, waterSpotGlow: 2 });
   await page.reload();
   const split = await light();
   expect(reaches(split.lineShadow)).toEqual([0, 0]);
@@ -207,7 +214,7 @@ test("hot water's line thickness, line glow and spot glow follow their own value
   expect(reaches(split.text)).toEqual([25.6, 76.8]);
 
   // spot glow 0 with line glow 2: no halo, no number shadow reach, a wider line glow
-  await tuned(page, { waterLineGlow: 2, waterSpotGlow: 0 });
+  await tuned(page, { ...ONE, waterLineGlow: 2, waterSpotGlow: 0 });
   await page.reload();
   const other = await light();
   expect(other.haloOpacity).toBe(0);
@@ -215,9 +222,18 @@ test("hot water's line thickness, line glow and spot glow follow their own value
   expect(reaches(other.lineShadow)).toEqual([19.2, 51.2]);
 
   // brightness 0: no light at all
-  await tuned(page, { glowBrightness: 0 });
+  await tuned(page, { ...ONE, glowBrightness: 0 });
   await page.reload();
   const dark = await light();
   expect(alphas(dark.lineShadow).every((alpha) => alpha === 0)).toBe(true);
   expect(alphas(dark.text).every((alpha) => alpha === 0)).toBe(true);
+});
+
+test('without developer options the graph curves have no halo and the lines are as the tablet tuned them', async ({ page }) => {
+  const gateway = await mockGateway(page);
+  await page.goto('/');
+  await gateway.replay(page, 0, 1);
+  expect((await strokes(page, '.glow.outer')).width).toBe(0);
+  expect((await strokes(page, '.glow.inner')).width).toBe(0);
+  expect(await root(page)).toEqual(DEFAULT_ROOT);
 });

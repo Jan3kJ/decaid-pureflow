@@ -16,17 +16,23 @@ const ESPRESSO_80S = (bundled as unknown as Profile[]).find((entry) => entry.tit
 const OLD = { line: 0.2 * 16, outer: 1.2 * 16, wide: 0.8 * 16, mid: 0.5 * 16, inner: 0.3 * 16 };
 const OLD_EDITOR = { line: 0.24 * 16 };
 
+/** The skin's own graph line thickness (Skin > Developer, default 1.2), on top of the 0.7. */
+const CURVE_THICK = 1.2;
+
+/** The old look the first test measures its widths from: every tuning value at 1 with developer options on. */
+const OLD_LOOK = { glowRange: 1, glowBrightness: 1, curveThick: 1, waterLineThick: 1, waterLineGlow: 1, waterSpotGlow: 1 };
+
 const width = (target: Locator) => target.first().evaluate((element) => parseFloat(getComputedStyle(element).strokeWidth));
 
-async function expectShotGraph(graph: Locator, glow = true) {
+async function expectShotGraph(graph: Locator, glow = true, thick = 1) {
   const line = await width(graph.getByTestId('shot-line-pressure'));
-  expect(Math.abs(line - OLD.line * 0.7)).toBeLessThan(0.05);
+  expect(Math.abs(line - OLD.line * 0.7 * thick)).toBeLessThan(0.05);
   // At least 2 CSS px, so the line stays a line at the default display size.
   expect(line).toBeGreaterThanOrEqual(2);
   if (!glow) return;
   for (const name of ['outer', 'wide', 'mid', 'inner'] as const) {
     const stroke = await width(graph.locator(`.glow.${name}`));
-    expect(Math.abs(stroke - OLD[name] * 0.7), name).toBeLessThan(0.05);
+    expect(Math.abs(stroke - OLD[name] * 0.7 * thick), name).toBeLessThan(0.05);
   }
 }
 
@@ -38,6 +44,10 @@ async function open(page: Page) {
 test('home and steam stroke the curve and its glow, the picker its curve, at 0.7 times the old width', async ({ page }) => {
   const gateway = await mockGateway(page);
   gateway.profiles.push(record('profile:mine', structuredClone({ ...ESPRESSO_80S, title: 'My 80s' }), null));
+  await page.addInitScript((tuning) => {
+    localStorage.setItem('pureflow.developer', 'on');
+    localStorage.setItem('pureflow.tuning', JSON.stringify(tuning));
+  }, OLD_LOOK);
   await open(page);
 
   await gateway.replay(page, 0, 1);
@@ -60,7 +70,7 @@ test("the step editor's preview strokes its curve at 0.7 times the old width", a
   await open(page);
   await page.getByTestId('open-editor').click();
   await expect(page.getByTestId('step-preview')).toBeVisible();
-  await expectShotGraph(page.getByTestId('step-preview'), false);
+  await expectShotGraph(page.getByTestId('step-preview'), false, CURVE_THICK);
 });
 
 test('the flow editor strokes its line at 0.7 times the old width', async ({ page }) => {
@@ -69,5 +79,5 @@ test('the flow editor strokes its line at 0.7 times the old width', async ({ pag
   await page.goto('/');
   const graph = page.getByTestId('graph');
   await expect(graph).toBeVisible();
-  expect(Math.abs((await width(graph.getByTestId('line-flow'))) - OLD_EDITOR.line * 0.7)).toBeLessThan(0.05);
+  expect(Math.abs((await width(graph.getByTestId('line-flow'))) - OLD_EDITOR.line * 0.7 * CURVE_THICK)).toBeLessThan(0.05);
 });

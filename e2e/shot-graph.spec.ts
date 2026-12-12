@@ -192,6 +192,11 @@ test('a curve draws in once when the graph opens, never on a live update', async
 
 test('the glow is soft: several strokes, the widest faint, none strong, none takes a touch', async ({ page }) => {
   const gateway = await mockGateway(page);
+  // the skin's own look has no graph halo: measure the glow's structure with brightness and range at 1
+  await page.addInitScript(() => {
+    localStorage.setItem('pureflow.developer', 'on');
+    localStorage.setItem('pureflow.tuning', JSON.stringify({ glowRange: 1, glowBrightness: 1 }));
+  });
   await home(page);
   await gateway.replay(page, 0, 0.5, { tail: 5 });
   await expect(page.getByTestId('shot-line-pressure')).toBeVisible();

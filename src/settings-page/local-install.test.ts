@@ -173,11 +173,22 @@ describe('the look tuning', () => {
   };
 
   it('keeps a value in 0.05 steps from 0 to 2 and gives the default for anything else', () => {
-    expect(clampTuning(0.35)).toBe(0.35);
-    expect(clampTuning(0.37)).toBe(0.35);
-    expect(clampTuning(0)).toBe(0);
-    expect(clampTuning(2)).toBe(2);
-    for (const bad of [-0.1, 2.05, Number.NaN, Infinity, '0.5', null, undefined, {}]) expect(clampTuning(bad)).toBe(1);
+    expect(clampTuning(0.35, 1)).toBe(0.35);
+    expect(clampTuning(0.37, 1)).toBe(0.35);
+    expect(clampTuning(0, 1)).toBe(0);
+    expect(clampTuning(2, 1)).toBe(2);
+    for (const bad of [-0.1, 2.05, Number.NaN, Infinity, '0.5', null, undefined, {}]) expect(clampTuning(bad, 1.8)).toBe(1.8);
+  });
+
+  it('gives each value its own default: the look from the tablet', () => {
+    expect(TUNING_DEFAULTS).toEqual({
+      glowRange: 0,
+      glowBrightness: 1.8,
+      curveThick: 1.2,
+      waterLineThick: 1.1,
+      waterLineGlow: 0.8,
+      waterSpotGlow: 0.6,
+    });
   });
 
   it('loads the defaults without or with a broken store and the stored values otherwise', () => {
@@ -187,17 +198,25 @@ describe('the look tuning', () => {
     expect(loadTuning(store)).toEqual(TUNING_DEFAULTS);
     store.setItem(TUNING_KEY, JSON.stringify({ glowRange: 0.35, glowBrightness: 7, curveThick: 'x', waterLineGlow: 0 }));
     expect(loadTuning(store)).toEqual({ ...TUNING_DEFAULTS, glowRange: 0.35, waterLineGlow: 0 });
+    // a stored 1 is kept, though it is no longer the default
+    store.setItem(TUNING_KEY, JSON.stringify({ ...TUNING_DEFAULTS, glowRange: 1 }));
+    expect(loadTuning(store).glowRange).toBe(1);
   });
 
   it('saves what differs from the defaults and nothing when all are default', () => {
     const store = memory();
     saveTuning({ ...TUNING_DEFAULTS, curveThick: 0.5 }, store);
     expect(loadTuning(store).curveThick).toBe(0.5);
+    saveTuning({ ...TUNING_DEFAULTS, glowRange: 1 }, store);
+    expect(store.getItem(TUNING_KEY)).not.toBeNull();
     saveTuning(TUNING_DEFAULTS, store);
     expect(store.getItem(TUNING_KEY)).toBeNull();
+    // all six at the old 1 differ from the defaults and are stored
+    saveTuning({ glowRange: 1, glowBrightness: 1, curveThick: 1, waterLineThick: 1, waterLineGlow: 1, waterSpotGlow: 1 }, store);
+    expect(store.getItem(TUNING_KEY)).not.toBeNull();
   });
 
-  it('puts the values on the root as custom properties, and 1 for all with developer options off', () => {
+  it('puts the values on the root as custom properties, and the defaults with developer options off', () => {
     const tuning = { ...TUNING_DEFAULTS, glowRange: 2, glowBrightness: 0, curveThick: 0.5 };
     const set: Record<string, string> = {};
     const root = { style: { setProperty: (name: string, value: string) => void (set[name] = value) } };
@@ -206,11 +225,18 @@ describe('the look tuning', () => {
       '--glow-range': '2',
       '--glow-brightness': '0',
       '--curve-thick': '0.5',
-      '--water-line-thick': '1',
-      '--water-line-glow': '1',
-      '--water-spot-glow': '1',
+      '--water-line-thick': '1.1',
+      '--water-line-glow': '0.8',
+      '--water-spot-glow': '0.6',
     });
     applyTuning(false, tuning, root as unknown as HTMLElement);
-    expect(Object.values(set).every((value) => value === '1')).toBe(true);
+    expect(set).toEqual({
+      '--glow-range': '0',
+      '--glow-brightness': '1.8',
+      '--curve-thick': '1.2',
+      '--water-line-thick': '1.1',
+      '--water-line-glow': '0.8',
+      '--water-spot-glow': '0.6',
+    });
   });
 });

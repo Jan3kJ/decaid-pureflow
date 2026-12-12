@@ -333,7 +333,7 @@
   /* Skin > Display's line width is a factor on every curve's stroke (src/display.ts). */
   .line {
     fill: none;
-    stroke-width: calc(0.24rem * var(--curve-thin) * var(--line-width, 1) * var(--curve-thick, 1));
+    stroke-width: calc(0.24rem * var(--curve-thin) * var(--line-width, 1) * var(--curve-thick, 1.2));
     stroke-linejoin: round;
     stroke-linecap: round;
   }
@@ -373,7 +373,7 @@
 
   /* The pour's pressure limiter, where it is not the target pressure. */
   .line.limit {
-    stroke-width: calc(0.12rem * var(--curve-thin) * var(--line-width, 1) * var(--curve-thick, 1));
+    stroke-width: calc(0.12rem * var(--curve-thin) * var(--line-width, 1) * var(--curve-thick, 1.2));
     stroke-dasharray: calc(0.5rem * var(--curve-thin)) calc(0.5rem * var(--curve-thin));
     opacity: 0.7;
   }
