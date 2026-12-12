@@ -75,7 +75,7 @@ read opens in the step editor instead.
 
 Open **Settings > 6. Skin > Active Skin** and tap **Streamline.js**, Decaid's own skin. The skin asks first, then
 Decaid makes Streamline its default and opens it. You can also choose the skin in Decaid's own
-skin selector (see [Decaid's skin page](https://github.com/decentespresso/decaid/blob/v0.8.8/doc/Skins.md)).
+skin selector (see [Decaid's skin page](https://github.com/decentespresso/decaid/blob/v0.9.4/doc/Skins.md)).
 pureflow stays installed; select it the same way to come back.
 
 ## Report a problem

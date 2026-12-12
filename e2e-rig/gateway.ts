@@ -20,7 +20,10 @@ export function isWrite(request: Request, gateway: string): boolean {
   return new URL(request.url()).pathname !== '/api/v1/machine/heartbeat';
 }
 
-/** The tank, from the first frame of `/ws/v1/machine/waterLevels` (Decaid has no REST request for it). */
+/**
+ * The tank, from the first frame of `/ws/v1/machine/waterLevels`: Decaid 0.8.8 has no REST request
+ * for it (0.9.4 has), and the stream answers on both.
+ */
 export function waterLevels(gateway: string): Promise<WaterLevels> {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(`${gateway.replace('http', 'ws')}/ws/v1/machine/waterLevels`);

@@ -12,7 +12,7 @@ import { saveAnswered } from '../e2e/catalogue-save';
 // home's pick writes them with a grinder setting into the workflow's context, and the next
 // simulated shot's record holds them, found again by `GET /shots?beanId=` and `?grinderId=`.
 // The test deletes the shot, the bags, the bean and the grinder (Decaid 0.8.8 refuses to delete
-// a bean that still has bags) and puts the context back as it was.
+// a bean that still has bags; 0.9.4 deletes them with it, and the bags first suits both) and puts the context back as it was.
 
 const GATEWAY = 'http://localhost:8080';
 const PROFILE = 'Rao Allongé';
@@ -193,7 +193,7 @@ test('beans and grinders: added, edited, archived and restored on the screen; th
         targetDoseWeight: context.targetDoseWeight ?? null,
       },
     });
-    // The bags first: Decaid refuses to delete a bean that has some.
+    // The bags first: Decaid 0.8.8 refuses to delete a bean that has some.
     for (const batch of await batches()) {
       if (!batchesBefore.includes(batch.id)) await api('DELETE', `/api/v1/bean-batches/${batch.id}`);
     }

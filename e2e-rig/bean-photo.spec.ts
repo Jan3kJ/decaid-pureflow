@@ -32,7 +32,8 @@ const beans = () => api<CatalogueBean[]>('GET', '/api/v1/beans?includeArchived=t
 const keys = async () => ((await api<string[] | null>('GET', NAMESPACE)) ?? []).sort();
 
 async function deleteBean(id: string) {
-  // Decaid 0.8.8 refuses to delete a bean that still has bags.
+  // Decaid 0.8.8 refuses to delete a bean that still has bags (0.9.4 deletes them with it), so the
+  // bags go first, which suits both.
   const bags = await api<BeanBatch[]>('GET', '/api/v1/bean-batches?includeArchived=true');
   for (const bag of bags.filter((candidate) => candidate.beanId === id)) await api('DELETE', `/api/v1/bean-batches/${bag.id}`);
   await api('DELETE', `/api/v1/beans/${id}`);

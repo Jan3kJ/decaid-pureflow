@@ -7,7 +7,8 @@ import { IDLE } from './idle';
 // The menu's clean against the rig: home's menu opens
 // the settings page on Maintenance's clean, which shows the tank's water in ml as the state line
 // converts the level of `/ws/v1/machine/waterLevels` (Decaid 0.8.8 has no REST request for it:
-// `GET /api/v1/machine/waterLevels` is 404), and the drip tray hint. Nothing is started; the
+// `GET /api/v1/machine/waterLevels` is 404 there; 0.9.4 answers it, and the stream serves both), and
+// the drip tray hint. Nothing is started; the
 // machine's state and the skin's KV backup are left as found. The same with a mocked gateway:
 // e2e/menu-clean.spec.ts.
 

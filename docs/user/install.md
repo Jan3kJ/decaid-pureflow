@@ -13,7 +13,7 @@ Checked against pureflow 0.11.0.
    [releases](https://github.com/Jan3kJ/decaid-pureflow/releases), and copy it to the tablet,
    for example into `Download`.
 2. In Decaid, open the skin installer and choose the ZIP file. Decent describes this in
-   [Decaid's skin page](https://github.com/decentespresso/decaid/blob/v0.8.8/doc/Skins.md).
+   [Decaid's skin page](https://github.com/decentespresso/decaid/blob/v0.9.4/doc/Skins.md).
 3. Pick the ZIP. Decaid unpacks it, makes it the default skin and opens it.
 
 The file's name does not carry the version, so a second download may overwrite the first or need
@@ -24,7 +24,7 @@ version**.
 
 Once a release is published, Decaid can also install it by its address. Copy the link of the
 ZIP from the release page and give it to Decaid's skin installer (see
-[Decaid's skin page](https://github.com/decentespresso/decaid/blob/v0.8.8/doc/Skins.md)). An
+[Decaid's skin page](https://github.com/decentespresso/decaid/blob/v0.9.4/doc/Skins.md)). An
 install by URL does not select the skin: select **pureflow** afterwards in Decaid's skin
 selector.
 

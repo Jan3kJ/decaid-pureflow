@@ -612,7 +612,7 @@ export class DecaidClient {
 
   /**
    * The JSON value under a key, or `null` for a key that does not exist: Decaid 0.8.8
-   * answers `200 null` for it, and its documentation says 404.
+   * and 0.9.4 answer `200 null` for it, and the documentation of 0.8.8 says 404.
    */
   async kvGet<T = unknown>(key: string, namespace: string = DEFAULT_KV_NAMESPACE): Promise<T | null> {
     try {
