@@ -12,9 +12,15 @@ const BAG_URL = `data:image/png;base64,${BAG.toString('base64')}`;
 // A bag photographed as the skin stores a photo, its name printed bottom to top.
 const CANDYMAN = readFileSync(new URL('./fixtures/candyman.jpg', import.meta.url));
 const CANDYMAN_URL = `data:image/jpeg;base64,${CANDYMAN.toString('base64')}`;
+// A bag whose name is its country, in light capitals on a yellow label, the roaster large at its foot.
+const RWANDA = readFileSync(new URL('./fixtures/rwanda.jpg', import.meta.url));
+const RWANDA_URL = `data:image/jpeg;base64,${RWANDA.toString('base64')}`;
 
-/** The picture the fake camera shows. */
-const test = base.extend<{ cameraPhoto: string }>({ cameraPhoto: [BAG_URL, { option: true }] });
+/** The picture the fake camera shows, and the roasters of the catalogue's beans. */
+const test = base.extend<{ cameraPhoto: string; roasters: string[] }>({
+  cameraPhoto: [BAG_URL, { option: true }],
+  roasters: [[], { option: true }],
+});
 
 test.use({
   permissions: ['camera'],
@@ -23,7 +29,7 @@ test.use({
 
 let foreign: string[];
 
-test.beforeEach(async ({ page, baseURL, cameraPhoto }) => {
+test.beforeEach(async ({ page, baseURL, cameraPhoto, roasters }) => {
   foreign = [];
   const allowed = [new URL(baseURL!).host, new URL(GATEWAY).host];
   const check = (url: string) => {
@@ -44,7 +50,17 @@ test.beforeEach(async ({ page, baseURL, cameraPhoto }) => {
       return canvas.captureStream(10);
     };
   }, cameraPhoto);
-  await mockGateway(page);
+  const gateway = await mockGateway(page);
+  const at = '2026-10-20T10:00:00.000';
+  gateway.beans = roasters.map((roaster, index) => ({
+    id: `b${index}`,
+    name: 'Earlier bag',
+    roaster,
+    decaf: false,
+    archived: false,
+    createdAt: at,
+    updatedAt: at,
+  }));
   await page.goto('/');
   await expect(page.getByTestId('status')).toHaveAttribute('data-state', 'Idle');
   await page.getByTestId('menu').click();
@@ -140,5 +156,38 @@ test.describe('a bag with a turned name', () => {
     await takePhoto(page);
     await expect(chips).toHaveText(['Cdyman', 'Backyard Coffee', 'Mal', 'Giopien-Natural']);
     console.log(`a second reading of the turned bag, photo taken to chips: ${Date.now() - started} ms`);
+  });
+});
+
+test.describe('a bag whose name is its country', () => {
+  test.use({ cameraPhoto: RWANDA_URL, roasters: ['Günter Coffee'] });
+
+  test("the country is the name's chip; the catalogue's roaster is read from its own name", async ({ page }) => {
+    await page.getByTestId('beans-add').click();
+    const started = Date.now();
+    await takePhoto(page);
+    const chips = page.getByTestId('bean-chip');
+    // The reading's exact text: 'NATURAL' reads 'narural', 'Nyabihu, Western' and 'Muraho Trading Co' are cut, 'FILTER' reads 'PIHTER'.
+    const read = ['Rwanda', 'Günter Coffee', 'Shyira', 'Narural', 'yabihu,Wentorn', 'raho Trading Co', 'Single', 'Pihter'];
+    await expect(chips).toHaveText(read);
+    console.log(`the first reading of the country bag, photo taken to chips: ${Date.now() - started} ms`);
+    await expect(page.getByTestId('bean-name')).toHaveValue('');
+    await chips.nth(0).click();
+    await expect(page.getByTestId('bean-name')).toHaveValue('Rwanda');
+    await chips.nth(1).click();
+    await expect(page.getByTestId('bean-roaster')).toHaveValue('Günter Coffee');
+  });
+});
+
+test.describe('a bag whose name is its country, with an empty catalogue', () => {
+  test.use({ cameraPhoto: RWANDA_URL });
+
+  test('the country is a chip that fills the name; the taller roaster is the guess', async ({ page }) => {
+    await takePhoto(page);
+    const chips = page.getByTestId('bean-chip');
+    await expect(chips.first()).toHaveText('Günter');
+    await expect(chips.filter({ hasText: /^Rwanda$/ })).toHaveCount(1);
+    await chips.filter({ hasText: /^Rwanda$/ }).click();
+    await expect(page.getByTestId('bean-name')).toHaveValue('Rwanda');
   });
 });

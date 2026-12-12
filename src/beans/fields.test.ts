@@ -49,6 +49,41 @@ const CANDYMAN = [
   line('mal', 0.99, 723, 805, 45, 28),
   line('GIOPIEN-NATURAL', 0.94, 529, 829, 22, 111, 90),
 ];
+// The Günter Coffee bag with a yellow label (e2e/fixtures/rwanda.jpg), stored at 768 x 1024 px: 'RWANDA'
+// in light capitals on the label, 'Günter' in large letters at the foot ('Coffee' under it is not read).
+const RWANDA = [
+  line('RWANDA', 1, 176, 189, 232, 67),
+  line('SHYIRA', 1, 256, 276, 81, 25),
+  line('narural', 0.81, 255, 296, 83, 26),
+  line('yabihu,Wentorn', 0.93, 264, 349, 87, 14),
+  line('raho Trading Co', 0.92, 274, 381, 86, 19),
+  line('1850-2300', 0.92, 258, 428, 67, 14),
+  line('SINGLE', 0.95, 299, 507, 56, 20),
+  line('PIHTER', 0.78, 200, 520, 43, 14),
+  line('E', 0.95, 161, 556, 352, 226),
+  line('Günter', 1, 203, 773, 279, 74),
+  line('0', 0.57, 393, 586, 309, 305, 90),
+];
+// The same photo read at its full 1500 x 2000 px: 'RWANDA' again at the label's foot, cut off.
+const RWANDA_FULL = [
+  line('RWANDA', 1, 316, 352, 499, 162),
+  line('SHYIRA', 1, 503, 536, 158, 52),
+  line('ratrural', 0.91, 506, 583, 156, 42),
+  line('Nyabihu, Westert', 0.95, 499, 683, 178, 26),
+  line('arovince. Ruanda', 0.93, 507, 708, 176, 26),
+  line('Muraho Trading Co', 0.96, 511, 751, 191, 29),
+  line('Red Bourbon', 0.99, 509, 796, 133, 26),
+  line('1860-2300m', 0.93, 502, 832, 152, 36),
+  line('SINGLE ORIGIN', 0.97, 588, 992, 205, 39),
+  line('PILTER', 0.81, 383, 1013, 95, 37),
+  line('RWANDA', 1, 395, 1053, 358, 91),
+  line('GERMAN', 1, 1034, 1396, 140, 40),
+  line('ROASTING', 0.99, 1017, 1416, 170, 52),
+  line('CHAMPION', 0.85, 1018, 1443, 164, 40),
+  line('günter', 0.79, 330, 1455, 664, 339),
+  line('2024/2025', 0.99, 1032, 1470, 132, 38),
+  line('lill', 0.73, 342, 709, 150, 242, 270),
+];
 
 describe('bagFields on the four bags', () => {
   it.each([
@@ -91,21 +126,20 @@ describe('bagFields on the four bags', () => {
     expect(bagFields(lines)).toMatchObject({ name: 'Sitio Canaa', roaster: 'Above' });
   });
 
-  it('offers no tasting line, country or Coffee Roasters line as a chip', () => {
-    expect(bagFields(ELISABETH).chips).toEqual(['Elisabeth', 'Maldaner', 'Kaffeehaus Espresso']);
-    expect(bagFields(ABDUL).chips).toEqual(['Abdul', 'Maldaner', 'Omniroast']);
+  it('offers no tasting line or Coffee Roasters line as a chip; a country is one', () => {
+    expect(bagFields(ELISABETH).chips).toEqual(['Elisabeth', 'Maldaner', 'Kaffeehaus Espresso', 'Brasilien']);
+    expect(bagFields(ABDUL).chips).toEqual(['Abdul', 'Maldaner', 'Omniroast', 'Indonesien']);
     expect(bagFields(FEEL_THE_SUN).chips).toEqual(['Feel The Sun', 'Aniko', 'naturalG', 'Fully Washed']);
     expect(bagFields(HONEY_DREAM).chips).toEqual(['Honey Dream', 'Aniko', 'Pfirsich', 'Honigmelone', 'Mandel']);
   });
 
   it('leaves out a small line right under the roaster as the name', () => {
-    // OMNIROAST is right under maldaner and half its height: not the name, even when ABDUL is not read.
-    const fields = bagFields(ABDUL.filter((read) => read.text !== 'ABDUL'));
+    // OMNIROAST is right under maldaner and half its height: not the name, even when ABDUL and the origin are not read.
+    const fields = bagFields(ABDUL.filter((read) => read.text !== 'ABDUL' && read.text !== 'Indonesien'));
     expect(fields.name).toBe('Maldaner');
-    expect(fields.chips).not.toContain('Indonesien');
   });
 
-  it("takes the line right below the name when none is above, and the catalogue's countries", () => {
+  it("takes the line right below the name when none is above, never one of the catalogue's countries", () => {
     const lines = [
       line('Sitio Canaa', 1, 100, 100, 300, 60),
       line('Fazenda Roasting', 1, 110, 180, 260, 40),
@@ -114,17 +148,61 @@ describe('bagFields on the four bags', () => {
     expect(bagFields(lines, [], ['Minas'])).toEqual({
       name: 'Sitio Canaa',
       roaster: 'Fazenda Roasting',
-      chips: ['Sitio Canaa', 'Fazenda Roasting'],
+      chips: ['Sitio Canaa', 'Fazenda Roasting', 'Minas'],
+    });
+    // Minas, right under the name, is not the roaster when the other line is not read.
+    expect(bagFields(lines.slice(0, 1).concat(lines[2]), [], ['Minas'])).toEqual({
+      name: 'Sitio Canaa',
+      roaster: '',
+      chips: ['Sitio Canaa', 'Minas'],
     });
   });
 
   it('leaves out lines read less surely than 0.5 and lines without two letters', () => {
     const lines = [line('BLURRED', 0.3, 0, 0, 400, 90), line('250 g', 1, 0, 100, 100, 50), line('Kenia', 1, 0, 200, 100, 30)];
-    expect(bagFields(lines)).toEqual({ name: '', roaster: '', chips: [] });
+    expect(bagFields(lines)).toEqual({ name: 'Kenia', roaster: '', chips: ['Kenia'] });
   });
 
   it('a bag with no line gives nothing', () => {
     expect(bagFields([])).toEqual({ name: '', roaster: '', chips: [] });
+  });
+});
+
+describe('bagFields with a country on the bag', () => {
+  it("the bag's name printed as its country is the name, the catalogue's roaster read without its trade word", () => {
+    expect(bagFields(RWANDA, ['Square Mile', 'Günter Coffee'])).toEqual({
+      name: 'Rwanda',
+      roaster: 'Günter Coffee',
+      chips: ['Rwanda', 'Günter Coffee', 'Shyira', 'Narural', 'yabihu,Wentorn', 'raho Trading Co', 'Single', 'Pihter'],
+    });
+  });
+
+  it('a country read twice is one chip', () => {
+    const fields = bagFields(RWANDA_FULL, ['Günter Coffee']);
+    expect(fields).toMatchObject({ name: 'Rwanda', roaster: 'Günter Coffee' });
+    expect(fields.chips.filter((chip) => chip === 'Rwanda')).toHaveLength(1);
+  });
+
+  it('with an empty catalogue the taller roaster is the guess, the country a chip and never the roaster', () => {
+    // 'Günter' is taller than 'RWANDA'; the founder taps the chip 'Rwanda' for the name.
+    expect(bagFields(RWANDA)).toMatchObject({ name: 'Günter', roaster: '' });
+    expect(bagFields(RWANDA).chips.slice(0, 2)).toEqual(['Günter', 'Rwanda']);
+    // At full size the label's lower 'RWANDA' is right above 'günter' and still not its roaster: the line above it is.
+    expect(bagFields(RWANDA_FULL)).toMatchObject({ name: 'Günter', roaster: 'Pilter' });
+  });
+
+  it('a small country line under a large name is not the name', () => {
+    const lines = [
+      line('maldaner', 1, 100, 20, 160, 40),
+      line('SIDAMO', 1, 90, 100, 220, 70),
+      line('Äthiopien', 1, 110, 175, 120, 30),
+    ];
+    expect(bagFields(lines)).toEqual({ name: 'Sidamo', roaster: 'Maldaner', chips: ['Sidamo', 'Maldaner', 'Äthiopien'] });
+  });
+
+  it("a trade word alone is not a catalogue roaster's name", () => {
+    const lines = [line('Coffee', 1, 100, 20, 160, 40), line('SIDAMO', 1, 90, 100, 220, 70)];
+    expect(bagFields(lines, ['Günter Coffee']).roaster).not.toBe('Günter Coffee');
   });
 });
 

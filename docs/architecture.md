@@ -207,11 +207,12 @@ running top to bottom. `src/beans/turns.ts` (pure) maps each line's box back to 
 gives it its turn (how its letters stand on the photo) and keeps one line per place, the one read
 best, a whole line over a piece of it. Nothing is fetched from another host.
 `src/beans/fields.ts` (pure) orders the lines as chips:
-the guessed name first (the tallest line by its letters' height, leaving out a small line right
-under a taller one, tasting lines and countries), the guessed roaster second (a roaster of the
-catalogue, else the line next to a 'Coffee Roasters' line, else beside a turned name the first
-upright line, else the line right above the name, else right below), title case for lines in
-capitals or small letters. The bean form shows
+the guessed name first (the tallest line by its letters' height, a country too, leaving out a
+small line right under a taller one and tasting lines), the guessed roaster second (a roaster of the
+catalogue, also read from its name without its trade word, 'Günter' for 'Günter Coffee', else the
+line next to a 'Coffee Roasters' line, else beside a turned name the first upright line, else the
+line right above the name, else right below; never a country), title case for lines in capitals or
+small letters, a line read twice one chip. The bean form shows
 'Reading the bag' with **cancel**, then the chips under the photo with the choice **name** or
 **roaster**; a tap puts the chip in the chosen field and moves the choice to the other one.
 Nothing is filled in by itself. `NOTICE`'s copy in the ocr ZIP names the models and the bundled

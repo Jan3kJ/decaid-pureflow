@@ -212,7 +212,7 @@ describe('mergeTurns', () => {
   it('a piece of a line read better in another turn does not replace the line', () => {
     const merged = mergeTurns(ELISABETH);
     expect(texts(merged)).toEqual(['maldaner', 'KAFFEEHAUS ESPRESSO', 'ELISABETH', 'HASELNUSS. KAKAO. NOUGAT', 'Brasilien']);
-    expect(bagFields(merged).chips).toEqual(['Elisabeth', 'Maldaner', 'Kaffeehaus Espresso']);
+    expect(bagFields(merged).chips).toEqual(['Elisabeth', 'Maldaner', 'Kaffeehaus Espresso', 'Brasilien']);
   });
 
   it("a pass's own lines stay apart even where their boxes overlap", () => {

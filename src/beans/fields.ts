@@ -9,7 +9,9 @@ export const MIN_SCORE = 0.5;
 const DESCRIPTOR_SHARE = 0.75;
 /** A roaster's word: 'Coffee Roasters' printed under or beside the roaster's own name. */
 const ROASTER_WORDS = ['coffeeroasters', 'roasters', 'roastery', 'kaffeerösterei', 'rösterei'];
-/** Countries printed as the origin, in German and English; the catalogue's are added. */
+/** Words of a roaster's name in the catalogue that the bag may print smaller or on a line of their own: 'Günter Coffee'. */
+const TRADE_WORDS = new Set(['coffee', 'kaffee', 'roasters', 'roaster', 'roastery', 'rösterei', 'kaffeerösterei', 'co', 'company']);
+/** Countries printed as the origin, in German and English; the catalogue's are added. A country is never the roaster. */
 const COUNTRIES = [
   ...['Äthiopien', 'Ethiopia', 'Brasilien', 'Brazil', 'Burundi', 'Bolivien', 'Bolivia', 'China', 'Costa Rica', 'Ecuador'],
   ...['El Salvador', 'Guatemala', 'Honduras', 'Indien', 'India', 'Indonesien', 'Indonesia', 'Jamaika', 'Jamaica', 'Jemen'],
@@ -48,6 +50,16 @@ function reads(text: string, known: string): boolean {
   const allowed = target.length >= 8 ? 2 : target.length >= 5 ? 1 : 0;
   return target !== '' && distance(key(text), target) <= allowed;
 }
+
+/** The roaster's own name, its trade words left out: 'Günter' of 'Günter Coffee'; '' when nothing else is left. */
+function ownName(roaster: string): string {
+  const words = roaster.split(/\s+/);
+  const own = words.filter((word) => !TRADE_WORDS.has(key(word)));
+  return own.length > 0 && own.length < words.length ? own.join(' ') : '';
+}
+
+/** A line that reads as a roaster of the catalogue, with or without its trade words. */
+const readsRoaster = (text: string, roaster: string) => reads(text, roaster) || reads(text, ownName(roaster));
 
 /** Words joined by full stops or dots, as tasting notes are printed: 'Haselnuss. Kakao. Nougat'. */
 const tasting = (text: string) => (text.match(/\p{L}\s*[.,·•]\s*(?=\p{L})/gu) ?? []).length >= 2;
@@ -101,11 +113,12 @@ function neighbour(line: Line, lines: readonly Line[], after?: boolean): Line | 
 
 /**
  * The guessed name and roaster of a bag and its lines as chips. The roaster is a line that reads as
- * a roaster of the catalogue, else the line next to a 'Coffee Roasters' line; beside a turned name,
- * where the small lines next to it say the origin, the first upright line; else the line right
- * above the name, else the one right below it. The name is the tallest other line, leaving out a
- * small line right under a taller one, tasting lines and countries. The chips leave out the
- * 'Coffee Roasters' lines, tasting lines and countries; every chip is in title case.
+ * a roaster of the catalogue (with or without its trade words), else the line next to a 'Coffee
+ * Roasters' line; beside a turned name, where the small lines next to it say the origin, the first
+ * upright line; else the line right above the name, else the one right below it; a country is never
+ * the roaster. The name is the tallest other line, a country too, leaving out a small line right
+ * under a taller one and tasting lines. The chips leave out the 'Coffee Roasters' lines and tasting
+ * lines; every chip is in title case, and a line read twice is one chip.
  */
 export function bagFields(read: readonly BagLine[], roasters: readonly string[] = [], countries: readonly string[] = []): BagFields {
   const lines: Line[] = read
@@ -113,10 +126,8 @@ export function bagFields(read: readonly BagLine[], roasters: readonly string[] 
     .map((line) => ({ ...line, size: Math.min(line.box.width, line.box.height) }));
   const places = [...COUNTRIES, ...countries];
   const roasterWords = new Set(lines.filter((line) => ROASTER_WORDS.some((word) => reads(line.text, word))));
-  const offered = lines.filter(
-    (line) =>
-      !roasterWords.has(line) && !tasting(line.text) && !places.some((place) => key(place) !== '' && key(line.text) === key(place)),
-  );
+  const offered = lines.filter((line) => !roasterWords.has(line) && !tasting(line.text));
+  const roasterLines = offered.filter((line) => !places.some((place) => key(place) !== '' && key(line.text) === key(place)));
   const descriptors = new Set(
     offered.filter((line) => {
       const before = neighbour(line, lines, false);
@@ -124,14 +135,14 @@ export function bagFields(read: readonly BagLine[], roasters: readonly string[] 
     }),
   );
 
-  const known = roasters.find((roaster) => offered.some((line) => reads(line.text, roaster)));
-  let roaster = known ? offered.find((line) => reads(line.text, known)) : undefined;
-  for (const words of roasterWords) roaster ??= neighbour(words, offered);
+  const known = roasters.find((roaster) => roasterLines.some((line) => readsRoaster(line.text, roaster)));
+  let roaster = known ? roasterLines.find((line) => readsRoaster(line.text, known)) : undefined;
+  for (const words of roasterWords) roaster ??= neighbour(words, roasterLines);
   const names = offered.filter((line) => line !== roaster && !descriptors.has(line));
   const name = names.reduce<Line | undefined>((top, line) => (!top || line.size > top.size ? line : top), undefined);
-  if (name && !roaster && name.turn !== 0) roaster = offered.find((line) => line.turn === 0);
+  if (name && !roaster && name.turn !== 0) roaster = roasterLines.find((line) => line.turn === 0);
   if (name && !roaster) {
-    const others = offered.filter((line) => line !== name);
+    const others = roasterLines.filter((line) => line !== name);
     roaster =
       neighbour(
         name,
