@@ -148,6 +148,8 @@ describe('letting go', () => {
 describe('a drag on a control', () => {
   interface Fake extends Box {
     selector?: boolean;
+    /** a field that is the page's until it has focus */
+    through?: boolean;
     css?: Partial<Record<'overflowX' | 'overflowY' | 'touchAction', string>>;
     scrollWidth: number;
     clientWidth: number;
@@ -162,7 +164,10 @@ describe('a drag on a control', () => {
       scrollHeight: 100,
       clientHeight: 100,
       ...fields,
-      closest: () => (made.selector || (parent && parent.closest('')) ? made : null),
+      closest: (selectors: string) => {
+        const found = selectors.includes('data-swipe-back') ? made.through : made.selector;
+        return found || (parent && parent.closest(selectors)) ? made : null;
+      },
     };
     return made;
   };
@@ -180,6 +185,15 @@ describe('a drag on a control', () => {
     const slider = node({ selector: true }, root);
     expect(onControl(slider, root, style)).toBe(true);
     expect(onControl(node({}, slider), root, style)).toBe(true);
+  });
+
+  it('is not one on a field the page keeps until it has focus, but is on every other field', () => {
+    const field = node({ selector: true, through: true }, root);
+    // `:focus` is in the selector, so a focused field does not match it and stays a control.
+    expect(onControl(field, root, style)).toBe(false);
+    expect(onControl(node({ selector: true }, root), root, style)).toBe(true);
+    // Its own touch-action still counts: a ± button inside keeps its press.
+    expect(onControl(node({ css: { touchAction: 'none' } }, field), root, style)).toBe(true);
   });
 
   it('is one on something that takes drags itself or a row that scrolls sideways', () => {

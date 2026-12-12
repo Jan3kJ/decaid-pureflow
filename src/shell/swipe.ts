@@ -118,10 +118,16 @@ export function edgeWay(gesture: Gesture, dx: number): Gesture {
  * pad), a backdrop marked `data-no-swipe` (home's menu), a row with a swipe of its own
  * (`data-own-swipe`, the picker's open row; a closed one, `data-own-swipe="left"`, leaves the
  * move to the right to the pages, `ownsLeftOnly`), and anything that takes drags itself
- * (`touch-action: none`, the chips).
+ * (`touch-action: none`: the graph's chips and every ± button).
  */
 const CONTROLS =
   'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"], [data-no-swipe], [data-own-swipe]';
+
+/**
+ * A field that is the page's until it has focus (the profile editor's title and notes): a
+ * swipe to the right over it goes back, a focused one keeps its drags for the caret and the selection.
+ */
+const SWIPE_FIELD = '[data-swipe-back]:not(:focus)';
 
 /** What even the edge does not go back over: a dialog and its backdrop. */
 const DIALOGS = '[role="dialog"], [data-no-swipe]';
@@ -189,7 +195,8 @@ export function onControl(
   style: Style = (node) => getComputedStyle(node as unknown as Element),
   point: Point = { x: 0, y: 0 },
 ): boolean {
-  if (!target || target.closest(CONTROLS)) return true;
+  if (!target) return true;
+  if (!target.closest(SWIPE_FIELD) && target.closest(CONTROLS)) return true;
   for (let node: Box | null = target; node && node !== root; node = node.parentElement) {
     if (node.drags) {
       if (node.drags(point)) return true;

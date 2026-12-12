@@ -41,6 +41,7 @@ Licensed under the GNU General Public License v3.0 or later; used here under GPL
       <span class="caption">title</span>
       <input
         class="text"
+        data-swipe-back
         data-testid="setting-title"
         value={profile.title}
         {disabled}
@@ -60,6 +61,7 @@ Licensed under the GNU General Public License v3.0 or later; used here under GPL
       <span class="caption">notes</span>
       <textarea
         class="text"
+        data-swipe-back
         data-testid="setting-notes"
         value={profile.notes ?? ''}
         {disabled}
@@ -71,6 +73,7 @@ Licensed under the GNU General Public License v3.0 or later; used here under GPL
     {#each NUMBERS as { field, label, caption, tone } (field)}
       <div class="number">
         <ValueChip
+          swipes
           {label}
           value={formatSetting(profile, field)}
           {tone}
@@ -150,6 +153,11 @@ Licensed under the GNU General Public License v3.0 or later; used here under GPL
     background: none;
     border: 1px solid var(--edge);
     border-radius: var(--radius-inner);
+  }
+
+  /* Typed in, the field must hide what lies under it (the keyboard moves the page and the field may overlap). */
+  .text:focus {
+    background: linear-gradient(var(--glass-flat), var(--glass-flat)), var(--bg);
   }
 
   textarea.text {

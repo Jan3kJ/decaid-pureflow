@@ -111,3 +111,87 @@ test('step editor: a swipe to the right loads the changed steps once and goes ho
   expect(puts[0].body.profile.steps[0].pump).toBe('flow');
   expect(errors).toEqual([]);
 });
+
+/** The middle of an element, where a finger lands. */
+async function centre(page: Page, testid: string) {
+  const box = (await page.getByTestId(testid).boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+async function openSettings(page: Page) {
+  const gateway = await mockGateway(page);
+  gateway.workflow.profile = structuredClone(BLOOMING);
+  await openEditor(page);
+  await page.getByTestId('tab-settings').click();
+  await expect(page.getByTestId('profile-settings')).toBeVisible();
+  return gateway;
+}
+
+test('settings tab: a swipe to the right from the title, the unfocused notes and a row goes home; a focused field and a ± keep their drags', async ({
+  page,
+}) => {
+  await openSettings(page);
+  const right = (from: { x: number; y: number }) => ({ x: from.x + 400, y: from.y });
+  const goHome = async (testid: string) => {
+    const from = await centre(page, testid);
+    await swipe(page, from, right(from));
+    await expect(page.getByTestId('screen-home')).toBeVisible();
+    await page.getByTestId('open-editor').click();
+    await page.getByTestId('tab-settings').click();
+    await expect(page.getByTestId('profile-settings')).toBeVisible();
+  };
+  await goHome('setting-title');
+  await goHome('setting-notes');
+  await goHome('chip-edit-setting-target_weight');
+
+  // A focused field keeps its drags: the swipe stays on the editor.
+  await page.getByTestId('setting-notes').focus();
+  const notes = await centre(page, 'setting-notes');
+  await swipe(page, notes, right(notes));
+  await page.waitForTimeout(400);
+  await expect(page.getByTestId('screen-editor')).toBeVisible();
+  await page.getByTestId('setting-title').focus();
+  const title = await centre(page, 'setting-title');
+  await swipe(page, title, right(title));
+  await page.waitForTimeout(400);
+  await expect(page.getByTestId('screen-editor')).toBeVisible();
+
+  // So does a ± button: its press is a step, not the way back.
+  await page.getByTestId('setting-title').blur();
+  const plus = await page.getByTestId('chip-setting-target_weight').locator('[data-step="plus"]').boundingBox();
+  const from = { x: plus!.x + plus!.width / 2, y: plus!.y + plus!.height / 2 };
+  await swipe(page, from, right(from));
+  await page.waitForTimeout(400);
+  await expect(page.getByTestId('screen-editor')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('settings tab: a tap on a row still types, and a held ± keeps stepping', async ({ page }) => {
+  await openSettings(page);
+  const weight = page.getByTestId('chip-value-setting-target_weight');
+  const before = parseFloat((await weight.textContent())!);
+  await page.getByTestId('chip-edit-setting-target_weight').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  const plus = (await page.getByTestId('chip-setting-target_weight').locator('[data-step="plus"]').boundingBox())!;
+  await page.mouse.move(plus.x + plus.width / 2, plus.y + plus.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1200);
+  await page.mouse.up();
+  expect(parseFloat((await weight.textContent())!)).toBeGreaterThan(before + 1);
+  expect(errors).toEqual([]);
+});
+
+test('settings tab: a focused title or notes field is opaque, an unfocused one is as before', async ({ page }) => {
+  await openSettings(page);
+  const background = (testid: string) => page.getByTestId(testid).evaluate((field) => getComputedStyle(field).backgroundColor);
+  for (const testid of ['setting-notes', 'setting-title']) {
+    expect(await background(testid)).toBe('rgba(0, 0, 0, 0)');
+    await page.getByTestId(testid).focus();
+    // `rgb()` with no alpha: alpha 1.
+    expect(await background(testid)).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+    await page.getByTestId(testid).blur();
+    expect(await background(testid)).toBe('rgba(0, 0, 0, 0)');
+  }
+  expect(errors).toEqual([]);
+});

@@ -17,9 +17,11 @@
     ondrag?: (dx: number, event: PointerEvent) => void;
     /** the drag has ended */
     ondrop?: () => void;
+    /** a swipe to the right that starts off the ± buttons is the page's: the way back */
+    swipes?: boolean;
   }
 
-  let { label, value, testid, tone = 'none', compact = false, onstep, onedit, ondrag, ondrop }: Props = $props();
+  let { label, value, testid, tone = 'none', compact = false, onstep, onedit, ondrag, ondrop, swipes = false }: Props = $props();
 
   /** px; how far a finger may move on a press that is a tap */
   const DRAG_SLOP = 10;
@@ -97,6 +99,7 @@
 <div
   class="value-chip {tone}"
   class:compact
+  class:swipes
   class:open
   class:dragging
   class:glow={compact && (dragging || open)}
@@ -171,8 +174,15 @@
     border: 1px solid var(--edge);
     border-radius: var(--radius);
     overflow: hidden;
-    touch-action: none;
     user-select: none;
+  }
+
+  /* A held ± repeats until the finger lifts: a move of it must not start the browser's pan,
+     which would cancel the press. The chips on the graph are dragged, and a chip not marked
+     `swipes` takes the drag whole; a swiping one leaves its body to the page. */
+  .value-chip:not(.swipes),
+  .step {
+    touch-action: none;
   }
 
   .value-chip.flow {
