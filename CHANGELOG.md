@@ -4,6 +4,22 @@ What changed in each version of pureflow, newest first. From 0.7.0 on a section 
 the release script (`npm run release`) from the commits' `Changelog:` lines; the sections up to
 0.6.1 summarise the hand-over builds that came before it.
 
+## 0.16.0 - 2026-12-13
+
+### Changed
+
+- Graph curves have no halo by default, and the glow and line settings start at their standard values. (Z149)
+
+### Fixed
+
+- The scale's warning sign in the header is as large as the tank's. (Z147)
+- The profile editor's focused title and notes are opaque, and a swipe to the right from the settings tab's fields and rows goes back. (Z148)
+- A bag whose name is its country, such as 'Rwanda', offers the country as a chip and can guess it as the name. (Z150)
+- The install guide links Decaid 0.9.4's skin page. (Z152)
+- A cancelled clean, descale or transport mode no longer comes back as 'Ready'.
+
+Checks: npm run verify and npm run e2e passed on CI; npm ci and the rig suite passed.
+
 ## 0.15.0 - 2026-11-21
 
 ### Added
