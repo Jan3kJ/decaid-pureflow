@@ -22,7 +22,7 @@
   "10caf99": "internal",
   "30b3a74": {
     "kind": "changed",
-    "text": "The look's glow and line values start at the founder's tuning, and the graph curves have no halo by default"
+    "text": "Graph curves have no halo by default, and the glow and line settings start at their standard values"
   },
   "50a482e": {
     "kind": "fixed",
