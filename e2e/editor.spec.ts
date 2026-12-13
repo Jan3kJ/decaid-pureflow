@@ -232,9 +232,12 @@ test('the pause is dragged in detail mode only', async ({ page }) => {
   await page.getByTestId('toggle-second-fill').click();
   await expect(page.getByTestId('value-pauseDuration')).toHaveText('pause 15 s');
 
-  await dragBy(page, await borderOf(page, 'secondFill'), 40, 0);
+  // To the left: a drag the graph does not take is the page's, and one to the right is the way back
+  // once it is fast enough, which a loaded machine makes of these 40 px. It springs back from the left.
+  await dragBy(page, await borderOf(page, 'secondFill'), -40, 0);
   await expect(page.getByTestId('popup')).toHaveCount(0);
   await page.mouse.up();
+  await expect(page.locator('.page.settling')).toHaveCount(0);
   await expect(page.getByTestId('value-pauseDuration')).toHaveText('pause 15 s');
 
   // The other borders still move in simple mode. The infuse time is kept at 60 s while the border
