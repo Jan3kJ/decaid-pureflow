@@ -19,5 +19,26 @@
     "kind": "changed",
     "text": "Home's menu lines are one height, so the steam heater's text no longer sits at the top of its button; a two-finger swipe down on hot water, home or steam does 'Machine and app sleep'"
   },
-  "10caf99": "internal"
+  "10caf99": "internal",
+  "30b3a74": {
+    "kind": "changed",
+    "text": "The look's glow and line values start at the founder's tuning, and the graph curves have no halo by default"
+  },
+  "50a482e": {
+    "kind": "fixed",
+    "text": "The profile editor's focused title and notes are opaque, and a swipe to the right from the settings tab's fields and rows goes back"
+  },
+  "31560a1": {
+    "kind": "fixed",
+    "text": "The scale's warning sign in the header is as large as the tank's"
+  },
+  "e264214": {
+    "kind": "fixed",
+    "text": "A bag whose name is its country, such as 'Rwanda', offers the country as a chip and can guess it as the name"
+  },
+  "548e046": {
+    "kind": "fixed",
+    "text": "The install guide links Decaid 0.9.4's skin page"
+  },
+  "cecf8df": "internal"
 }
