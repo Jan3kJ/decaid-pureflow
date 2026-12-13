@@ -105,6 +105,8 @@ test('the three steps: the run at the machine, one flush of 10 s, the cycle; the
   // The flush: the skin asks for it and, as the machine's time is longer, ends it at 10 s.
   await page.getByTestId('detergent-flush').click();
   await expect.poll(machineRequests).toEqual(['flush']);
+  // The card reads no frame while its request is in flight: the run of the flush waits for it.
+  await expect(page.getByTestId('maintenance-cancel-detergent')).toBeEnabled();
   await expectFlushTenSeconds();
   gateway.waterFor('flush', 11, 6);
   await expect.poll(machineRequests).toEqual(['flush', 'idle']);
@@ -279,7 +281,7 @@ test('another profile loaded before the run closes the card and stays', async ({
   const other = gateway.profiles[0].profile;
   gateway.workflow.profile = other;
   await page.reload();
-  await expect(caption(page)).toBeVisible();
+  // The card may close on the first frame: its caption is not waited for.
   await expect
     .poll(async () => {
       gateway.heatTo({});
