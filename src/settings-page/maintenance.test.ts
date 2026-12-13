@@ -12,6 +12,7 @@ import {
   joined,
   started,
   steamCoolEnough,
+  stopping,
   type Procedure,
   type Progress,
 } from './maintenance';
@@ -85,6 +86,16 @@ describe('the maintenance procedures (Streamline maintenance-progress.js)', () =
     ]);
     expect(progress).toMatchObject({ phase: 'running', milestone: 0 });
     expect(caption(progress, CLEAN)).toEqual({ text: 'Starting', tone: 'progress' });
+  });
+
+  it('a cancelled clean is not joined again while the machine still leaves the state', () => {
+    const left = run(CLEAN, [['cleaning', 'cleaningStart']], stopping(0));
+    expect(left).toMatchObject({ phase: 'stopping' });
+    expect(caption(left, CLEAN)).toBeNull();
+    expect(isActive(left)).toBe(false);
+    expect(run(CLEAN, [['idle', 'idle']], left)).toEqual(IDLE);
+    // Still in the state after the time a request may take: the stop did not reach the machine.
+    expect(advance(left, { state: 'cleaning', substate: null, now: START_TIMEOUT_MS }, CLEAN)).toMatchObject({ phase: 'running' });
   });
 
   it('times out when the machine never enters the state', () => {

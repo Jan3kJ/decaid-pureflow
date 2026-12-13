@@ -27,6 +27,7 @@
     joined,
     started,
     steamCoolEnough,
+    stopping,
     type ProcedureId,
     type Progress,
   } from './maintenance';
@@ -146,7 +147,7 @@
     void restoreHeater();
     try {
       await skin.client.requestMachineState('idle');
-      if (mounted) progress = IDLE;
+      if (mounted) progress = stopping(Date.now());
     } catch (cause) {
       message = `${procedure.title} was not stopped: ${errorMessage(cause)}`;
     }

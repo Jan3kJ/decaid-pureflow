@@ -229,6 +229,23 @@ test('a clean starts after its confirm with PUT .../state/cleaning, and Cancel s
   expect(gateway.state).toBe('idle');
 });
 
+test('a cancelled clean does not come back while the machine still leaves the state', async ({ page }) => {
+  await openCategory(page, 'maintenance');
+  await page.getByTestId('maintenance-start-clean').click();
+  await page.getByTestId('settings-confirm-ok').click();
+  await expect(page.getByTestId('maintenance-caption-clean')).toHaveText('Starting');
+
+  await page.getByTestId('maintenance-cancel-clean').click();
+  await expect.poll(() => gateway.calls('PUT', '/api/v1/machine/state/idle')).toHaveLength(1);
+  // A real DE1 leaves the state some frames after the request: longer than the card's 1 s tick.
+  gateway.state = 'cleaning';
+  await page.waitForTimeout(1500);
+  gateway.state = 'idle';
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId('maintenance-caption-clean')).toHaveCount(0);
+  await expect(page.getByTestId('maintenance-start-clean')).toBeVisible();
+});
+
 test('a clean the machine already runs is shown; it is done when the machine leaves it', async ({ page }) => {
   gateway.state = 'cleaning';
   gateway.substate = 'cleanSoaking';

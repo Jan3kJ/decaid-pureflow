@@ -96,12 +96,13 @@ export const STEAM_COOLDOWN_TIMEOUT_MS = 20 * 60 * 1000;
  * - `idle`: nothing asked
  * - `waiting`: asked, the machine has not entered the state yet (since `since`, ms)
  * - `running`: in the state, at `milestone`
+ * - `stopping`: cancelled (since `since`), the machine has not left the state yet
  * - `done`: was in the state and has left it
  * - `timeout`: never entered it
  * `stale`: no frame came, so the page cannot tell; neither the timeout nor the end advance.
  */
 export interface Progress {
-  phase: 'idle' | 'waiting' | 'running' | 'done' | 'timeout';
+  phase: 'idle' | 'waiting' | 'running' | 'stopping' | 'done' | 'timeout';
   milestone: number;
   since: number;
   stale: boolean;
@@ -110,6 +111,9 @@ export interface Progress {
 export const IDLE: Progress = { phase: 'idle', milestone: -1, since: 0, stale: false };
 
 export const started = (now: number): Progress => ({ phase: 'waiting', milestone: -1, since: now, stale: false });
+
+/** After a cancel: the machine leaves the state some frames after the request. */
+export const stopping = (now: number): Progress => ({ phase: 'stopping', milestone: -1, since: now, stale: false });
 
 /** The progress after a frame of the machine; `state` null while no frame is known. */
 export function advance(
@@ -121,6 +125,11 @@ export function advance(
   if (state === null) {
     if (previous.phase !== 'waiting' && previous.phase !== 'running') return previous;
     return previous.stale ? previous : { ...previous, stale: true };
+  }
+  if (previous.phase === 'stopping') {
+    if (state !== procedure.state) return IDLE;
+    // The stop did not reach the machine: it still runs the procedure, and is shown again.
+    if (now - previous.since < START_TIMEOUT_MS) return previous;
   }
   if (state === procedure.state) {
     const from = Math.max(previous.milestone, 0);
@@ -147,7 +156,7 @@ export const LOST_CONTACT = 'Lost contact with the machine. Reconnecting…';
 
 /** The line under the steps; null while nothing runs. */
 export function caption(progress: Progress, procedure: Procedure): { text: string; tone: Tone } | null {
-  if (progress.phase === 'idle') return null;
+  if (progress.phase === 'idle' || progress.phase === 'stopping') return null;
   if (progress.stale && isActive(progress)) return { text: LOST_CONTACT, tone: 'error' };
   switch (progress.phase) {
     case 'waiting':
